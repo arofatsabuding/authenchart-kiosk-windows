@@ -40,7 +40,6 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "สร้าง shortcut บน Desktop"; GroupDescription: "ตัวเลือกเพิ่มเติม:"
-Name: "startup"; Description: "เปิด Kiosk อัตโนมัติเมื่อเปิดเครื่อง"; GroupDescription: "ตัวเลือกเพิ่มเติม:"
 
 [Files]
 Source: "..\dist-release\AuthenChartKiosk.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -49,9 +48,14 @@ Source: "..\logo.ico"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{autoprograms}\AuthenChart Kiosk"; Filename: "{app}\AuthenChartKiosk.exe"; IconFilename: "{app}\logo.ico"
 Name: "{autodesktop}\AuthenChart Kiosk"; Filename: "{app}\AuthenChartKiosk.exe"; IconFilename: "{app}\logo.ico"; Tasks: desktopicon
-Name: "{autostartup}\AuthenChart Kiosk"; Filename: "{app}\AuthenChartKiosk.exe"; IconFilename: "{app}\logo.ico"; Tasks: startup
+
+[InstallDelete]
+; v1.0.x สร้าง shortcut ใน Startup ไว้ — ตอนนี้โปรแกรมลงทะเบียนเปิดอัตโนมัติเอง (HKCU Run) ลบทิ้งกันเปิดซ้อน
+Type: files; Name: "{commonstartup}\AuthenChart Kiosk.lnk"
+Type: files; Name: "{userstartup}\AuthenChart Kiosk.lnk"
 
 [Run]
+; เปิดอัตโนมัติเมื่อเปิดเครื่อง: โปรแกรมลงทะเบียนเองตอนเปิดครั้งแรก (ปิดได้ในเมนูตั้งค่า)
 ; runasoriginaluser — เปิดด้วยสิทธิ์ผู้ใช้ปกติ ไม่ใช่ admin (config/cookie จะได้อยู่ใน %LOCALAPPDATA% ของผู้ใช้คนนั้น)
 Filename: "{app}\AuthenChartKiosk.exe"; Description: "เปิด AuthenChart Kiosk ตอนนี้"; Flags: nowait postinstall runasoriginaluser
 
@@ -76,4 +80,11 @@ function InitializeUninstall(): Boolean;
 begin
   KillRunningApp();
   Result := True;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  { ลบรายการเปิดอัตโนมัติที่โปรแกรมลงทะเบียนไว้ }
+  if CurUninstallStep = usPostUninstall then
+    RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'AuthenChartKiosk');
 end;

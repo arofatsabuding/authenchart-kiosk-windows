@@ -19,7 +19,7 @@ import urllib.request
 import webview
 
 APP_NAME = "AuthenChart Kiosk"
-APP_VERSION = "v1.0.1"
+APP_VERSION = "v1.0.2"
 
 # ✅ อัปเดตผ่าน GitHub Releases — release ต้องแนบไฟล์ชื่อ UPDATE_ASSET_NAME เป๊ะ
 GITHUB_REPO = "arofatsabuding/authenchart-kiosk-windows"
@@ -55,6 +55,7 @@ DEFAULT_CONFIG = {
     "fullscreen": True,       # เปิดโปรแกรมแบบเต็มจอ
     "exit_pin": "",           # PIN ผู้ดูแลสำหรับเปิดเมนู (ว่าง = ไม่ถาม)
     "zoom_disabled": True,    # ปิดการซูมด้วย Ctrl+ล้อเมาส์ / pinch
+    "autostart": True,        # เปิด kiosk อัตโนมัติเมื่อเปิดเครื่อง (login Windows)
 }
 
 _cfg_lock = threading.Lock()
@@ -86,6 +87,55 @@ def save_config(cfg):
 
 def home_url(cfg):
     return str(cfg.get("url") or "").strip() or DEFAULT_CONFIG["url"]
+
+
+# ---------------------------------------------------------------- เปิดอัตโนมัติ / กันเปิดซ้อน
+
+_RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+_RUN_VALUE = "AuthenChartKiosk"
+
+
+def set_autostart(enabled):
+    """
+    ✅ เปิดอัตโนมัติเมื่อ login Windows ผ่าน registry HKCU Run ของผู้ใช้คนนี้ (ไม่ต้องใช้สิทธิ์ admin)
+    เรียกทุกครั้งที่เปิดโปรแกรม — ถ้าย้ายโฟลเดอร์ติดตั้ง path จะอัปเดตตามเอง
+    """
+    if not getattr(sys, "frozen", False):
+        return  # รันจาก .py ไม่ลงทะเบียน
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _RUN_KEY, 0,
+                            winreg.KEY_SET_VALUE | winreg.KEY_QUERY_VALUE) as key:
+            if enabled:
+                winreg.SetValueEx(key, _RUN_VALUE, 0, winreg.REG_SZ, f'"{sys.executable}"')
+            else:
+                try:
+                    winreg.DeleteValue(key, _RUN_VALUE)
+                except FileNotFoundError:
+                    pass
+    except OSError as e:
+        print("⚠️ ตั้งค่าเปิดอัตโนมัติไม่สำเร็จ:", e)
+
+
+_instance_mutex = None
+
+
+def ensure_single_instance():
+    """
+    ✅ เปิดได้ทีละหน้าต่าง — ถ้ามีตัวที่เปิดอยู่แล้ว (เช่น เปิดอัตโนมัติไปแล้ว แล้วกด shortcut ซ้ำ)
+    ดึงหน้าต่างเดิมขึ้นมาแทน แล้วคืน False
+    """
+    global _instance_mutex
+    import ctypes
+    k32, u32 = ctypes.windll.kernel32, ctypes.windll.user32
+    _instance_mutex = k32.CreateMutexW(None, False, "Local\\AuthenChartKioskSingleInstance")
+    if k32.GetLastError() != 183:  # ERROR_ALREADY_EXISTS
+        return True
+    hwnd = u32.FindWindowW(None, APP_NAME)
+    if hwnd:
+        u32.ShowWindow(hwnd, 9)  # SW_RESTORE
+        u32.SetForegroundWindow(hwnd)
+    return False
 
 
 # ---------------------------------------------------------------- อัปเดต
@@ -186,8 +236,10 @@ class KioskApi:
                     "exit_pin": str(data.get("exit_pin") or "").strip(),
                     "fullscreen": bool(data.get("fullscreen", True)),
                     "zoom_disabled": bool(data.get("zoom_disabled", True)),
+                    "autostart": bool(data.get("autostart", True)),
                 })
                 save_config(self._cfg)
+            set_autostart(self._cfg["autostart"])
             print(f"💾 บันทึกการตั้งค่า -> {url}")
             return {"ok": True}
         except Exception as e:
@@ -262,7 +314,11 @@ def _allow_real_popups():
 
 
 def main():
+    if getattr(sys, "frozen", False) and not ensure_single_instance():
+        print("ℹ️ Kiosk เปิดอยู่แล้ว — ดึงหน้าต่างเดิมขึ้นมาแทน")
+        return
     cfg = load_config()
+    set_autostart(bool(cfg.get("autostart", True)))
     _allow_real_popups()
     url = home_url(cfg)
     print(f"🖥️ {APP_NAME} {APP_VERSION} -> {url}")

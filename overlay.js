@@ -201,11 +201,12 @@
       var pin = el('input', { type: 'text', value: cfg.exit_pin || '', inputmode: 'numeric', autocomplete: 'off' });
       var fs = el('input', { type: 'checkbox' }); fs.checked = !!cfg.fullscreen;
       var zoom = el('input', { type: 'checkbox' }); zoom.checked = !!cfg.zoom_disabled;
+      var auto = el('input', { type: 'checkbox' }); auto.checked = cfg.autostart !== false;
       var msg = el('div', { 'class': 'msg' });
       function save() {
         var u = url.value.trim();
         if (!/^https?:\/\//i.test(u)) { msg.textContent = 'URL ต้องขึ้นต้นด้วย http:// หรือ https://'; return; }
-        a.save_config({ url: u, exit_pin: pin.value.trim(), fullscreen: fs.checked, zoom_disabled: zoom.checked })
+        a.save_config({ url: u, exit_pin: pin.value.trim(), fullscreen: fs.checked, zoom_disabled: zoom.checked, autostart: auto.checked })
           .then(function (res) {
             if (res && res.ok) { close(); goHome(); }
             else msg.textContent = (res && res.error) || 'บันทึกไม่สำเร็จ';
@@ -218,6 +219,7 @@
       panel.appendChild(pin);
       panel.appendChild(el('label', { 'class': 'check' }, [fs, document.createTextNode('เปิดโปรแกรมแบบเต็มจอ')]));
       panel.appendChild(el('label', { 'class': 'check' }, [zoom, document.createTextNode('ปิดการซูมหน้าเว็บ')]));
+      panel.appendChild(el('label', { 'class': 'check' }, [auto, document.createTextNode('เปิด Kiosk อัตโนมัติเมื่อเปิดเครื่อง')]));
       panel.appendChild(msg);
       panel.appendChild(el('div', { 'class': 'row' }, [
         el('button', { 'class': 'btn ghost', text: 'ยกเลิก', onclick: showMenu }),

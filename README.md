@@ -8,8 +8,8 @@
 **[ดาวน์โหลด AuthenChartKiosk-Setup.exe (เวอร์ชันล่าสุด)](https://github.com/arofatsabuding/authenchart-kiosk-windows/releases/latest/download/AuthenChartKiosk-Setup.exe)**
 
 1. เปิด `AuthenChartKiosk-Setup.exe` (ถ้า Windows SmartScreen เตือน กด **More info → Run anyway**)
-2. เลือกโฟลเดอร์ติดตั้ง (ค่าเริ่มต้น `C:\Program Files\AuthenChart Kiosk`) และเลือกว่าจะสร้าง shortcut บน Desktop / เปิดอัตโนมัติตอนเปิดเครื่องไหม
-3. เสร็จแล้วโปรแกรมจะเปิด `https://www.authenchart.com` แบบเต็มจอ
+2. เลือกโฟลเดอร์ติดตั้ง (ค่าเริ่มต้น `C:\Program Files\AuthenChart Kiosk`) และเลือกว่าจะสร้าง shortcut บน Desktop ไหม
+3. เสร็จแล้วโปรแกรมจะเปิด `https://www.authenchart.com` แบบเต็มจอ และจะเปิดเองทุกครั้งที่เปิดเครื่อง (ปิดได้ในเมนูตั้งค่า)
 
 ถอนการติดตั้ง: Settings → Apps → AuthenChart Kiosk (ค่าตั้งค่า/cookie ใน `%LOCALAPPDATA%\AuthenChartKiosk` ยังอยู่)
 
@@ -17,7 +17,7 @@
 
 แตะ**ด้านบนกลางจอ** (พื้นที่ประมาณ 120×48 px ที่มองไม่เห็น) หรือกด **Ctrl + Shift + Q** เมนูจะขึ้นมา
 
-- ⚙️ **ตั้งค่า**: แก้ URL ของ webapp, PIN ผู้ดูแล, เปิดแบบเต็มจอ และปิดการซูม
+- ⚙️ **ตั้งค่า**: แก้ URL ของ webapp, PIN ผู้ดูแล, เปิดแบบเต็มจอ, ปิดการซูม และเปิดอัตโนมัติเมื่อเปิดเครื่อง
 - 🗗 **ยกเลิกเต็มจอ / ⛶ เต็มจอ**: สลับระหว่างเต็มจอกับหน้าต่างปกติ
 - 🗕 **ย่อโปรแกรม**: ย่อลง taskbar (กดไอคอนที่ taskbar เพื่อกลับมา)
 - 🏠 **กลับหน้าแรก**: เปิด URL ที่ตั้งไว้ใหม่
@@ -38,6 +38,7 @@
 | `fullscreen` | เปิดโปรแกรมแบบเต็มจอ | `true` |
 | `exit_pin` | PIN ผู้ดูแลสำหรับเปิดเมนู ถ้าว่างไว้จะไม่ถาม | `""` |
 | `zoom_disabled` | ปิดการซูม (Ctrl + ล้อเมาส์, Ctrl +/-, pinch) | `true` |
+| `autostart` | เปิด Kiosk อัตโนมัติเมื่อเปิดเครื่อง (login Windows) | `true` |
 
 - ถ้าวาง `config.json` ไว้ข้างไฟล์ .exe โปรแกรมจะใช้เป็นค่าตั้งต้นตอนเปิดครั้งแรก ดูตัวอย่างใน `config.example.json`
 - cookie และ login ของหน้าเว็บเก็บไว้ที่ `%LOCALAPPDATA%\AuthenChartKiosk\webview` ปิดเปิดโปรแกรมใหม่แล้วไม่ต้อง login ใหม่
