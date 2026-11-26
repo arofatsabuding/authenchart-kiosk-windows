@@ -19,7 +19,7 @@ import urllib.request
 import webview
 
 APP_NAME = "AuthenChart Kiosk"
-APP_VERSION = "v1.0.0"
+APP_VERSION = "v1.0.1"
 
 # ✅ อัปเดตผ่าน GitHub Releases — release ต้องแนบไฟล์ชื่อ UPDATE_ASSET_NAME เป๊ะ
 GITHUB_REPO = "arofatsabuding/authenchart-kiosk-windows"
@@ -242,8 +242,28 @@ def _overlay_script(cfg):
     return js.replace("__KIOSK_OPTS__", json.dumps(opts))
 
 
+def _allow_real_popups():
+    """
+    ✅ ให้ window.open() / target=_blank เปิดเป็นหน้าต่าง popup จริงของ WebView2
+    ปกติ pywebview ดัก NewWindowRequested แล้วส่ง URL ไปเปิดในเบราว์เซอร์ภายนอก
+    -> window.open() ในหน้าเว็บได้ null กลับไป (เว็บมองว่าโดนบล็อก popup) และหลุดออกจาก kiosk
+    ถ้าไม่ handle event นี้ WebView2 จะเปิด popup เป็นหน้าต่างของตัวเอง (cookie/login ชุดเดียวกัน)
+    และ window.opener / postMessage / window.close() ใช้ได้ตามปกติ
+    """
+    try:
+        from webview.platforms import edgechromium
+
+        def on_new_window_request(self, sender, args):
+            pass  # ไม่ตั้ง Handled -> WebView2 เปิด popup เอง
+
+        edgechromium.EdgeChrome.on_new_window_request = on_new_window_request
+    except Exception as e:
+        print("⚠️ เปิดใช้ popup ไม่สำเร็จ:", e)
+
+
 def main():
     cfg = load_config()
+    _allow_real_popups()
     url = home_url(cfg)
     print(f"🖥️ {APP_NAME} {APP_VERSION} -> {url}")
 
